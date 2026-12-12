@@ -167,11 +167,12 @@ jobs:
           export ALLOW_MISSING_DEPENDENCIES=true
           set -e
           lunch twrp_A25-eng
-          fastbootd_device="${ANDROID_PRODUCT_OUT:?lunch did not set the product output}/system/bin/fastbootd"
-          mka "$fastbootd_device"
-          test -x "$fastbootd_device"
-          stat -c 'fastbootd_bytes=%s' "$fastbootd_device"
-          readelf -d "$fastbootd_device" > fastbootd-dynamic-dependencies.txt
+          mka fastbootd
+          fastbootd_device=$(find "${ANDROID_PRODUCT_OUT:?lunch did not set the product output}" -type f -name fastbootd -perm -111 -print -quit)
+          test -n "$fastbootd_device"
+          cp "$fastbootd_device" fastbootd-probe
+          stat -c 'fastbootd_bytes=%s' fastbootd-probe
+          readelf -d fastbootd-probe > fastbootd-dynamic-dependencies.txt
 
       - name: Upload A25 fastbootd diagnostic
         if: ${{ inputs.fastbootd_diagnostic_only || false }}
@@ -180,7 +181,7 @@ jobs:
           name: a25-fastbootd-${{ github.run_id }}
           if-no-files-found: error
           path: |
-            OrangeFox/fox_${{ inputs.manifest_branch || '12.1' }}/out/target/product/A25/system/bin/fastbootd
+            OrangeFox/fox_${{ inputs.manifest_branch || '12.1' }}/fastbootd-probe
             OrangeFox/fox_${{ inputs.manifest_branch || '12.1' }}/fastbootd-dynamic-dependencies.txt
 
       - name: Build recovery and adbd
